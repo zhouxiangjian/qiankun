@@ -391,7 +391,7 @@ function getNewRemoveChild(
         return rawRemoveChild.call(attachedElement.parentNode, attachedElement) as T;
       }
     } catch (e) {
-      console.warn(e);
+      console.error('[qiankun] error while removing child element', e);
     }
 
     return rawRemoveChild.call(this, child) as T;

@@ -60,9 +60,13 @@ function prefetch(entry: Entry, opts?: ImportEntryOpts): void {
   }
 
   requestIdleCallback(async () => {
-    const { getExternalScripts, getExternalStyleSheets } = await importEntry(entry, opts);
-    requestIdleCallback(getExternalStyleSheets);
-    requestIdleCallback(getExternalScripts);
+    try {
+      const { getExternalScripts, getExternalStyleSheets } = await importEntry(entry, opts);
+      requestIdleCallback(getExternalStyleSheets);
+      requestIdleCallback(getExternalScripts);
+    } catch (e) {
+      console.error(`[qiankun] prefetch failed for entry: ${entry}`, e);
+    }
   });
 }
 
@@ -100,10 +104,14 @@ export function doPrefetchStrategy(
     prefetchAfterFirstMounted(appsName2Apps(prefetchStrategy as string[]), importEntryOpts);
   } else if (isFunction(prefetchStrategy)) {
     (async () => {
-      // critical rendering apps would be prefetch as earlier as possible
-      const { criticalAppNames = [], minorAppsName = [] } = await prefetchStrategy(apps);
-      prefetchImmediately(appsName2Apps(criticalAppNames), importEntryOpts);
-      prefetchAfterFirstMounted(appsName2Apps(minorAppsName), importEntryOpts);
+      try {
+        // critical rendering apps would be prefetch as earlier as possible
+        const { criticalAppNames = [], minorAppsName = [] } = await prefetchStrategy(apps);
+        prefetchImmediately(appsName2Apps(criticalAppNames), importEntryOpts);
+        prefetchAfterFirstMounted(appsName2Apps(minorAppsName), importEntryOpts);
+      } catch (e) {
+        console.error('[qiankun] prefetch strategy function threw an error', e);
+      }
     })();
   } else {
     switch (prefetchStrategy) {

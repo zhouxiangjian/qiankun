@@ -35,7 +35,11 @@ export function runAfterFirstMounted(effect: () => void) {
       console.timeEnd(firstMountLogLabel);
     }
 
-    effect();
+    try {
+      effect();
+    } catch (e) {
+      console.error('[qiankun] runAfterFirstMounted effect threw an error', e);
+    }
 
     window.removeEventListener('single-spa:first-mount', listener);
   });

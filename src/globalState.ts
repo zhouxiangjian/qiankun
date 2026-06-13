@@ -14,7 +14,11 @@ const deps: Record<string, OnGlobalStateChangeCallback> = {};
 function emitGlobal(state: Record<string, any>, prevState: Record<string, any>) {
   Object.keys(deps).forEach((id: string) => {
     if (deps[id] instanceof Function) {
-      deps[id](cloneDeep(state), cloneDeep(prevState));
+      try {
+        deps[id](cloneDeep(state), cloneDeep(prevState));
+      } catch (e) {
+        console.error(`[qiankun] globalState listener "${id}" threw an error`, e);
+      }
     }
   });
 }
@@ -55,8 +59,7 @@ export function getMicroAppStateActions(id: string, isMaster?: boolean): MicroAp
      */
     onGlobalStateChange(callback: OnGlobalStateChangeCallback, fireImmediately?: boolean) {
       if (!(callback instanceof Function)) {
-        console.error('[qiankun] callback must be function!');
-        return;
+        throw new Error('[qiankun] callback must be function!');
       }
       if (deps[id]) {
         console.warn(`[qiankun] '${id}' global listener already exists before this, new listener will overwrite it.`);

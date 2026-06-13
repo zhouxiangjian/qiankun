@@ -49,7 +49,17 @@ function execHooksChain<T extends ObjectType>(
   global = window,
 ): Promise<any> {
   if (hooks.length) {
-    return hooks.reduce((chain, hook) => chain.then(() => hook(app, global)), Promise.resolve());
+    return hooks.reduce(
+      (chain, hook) =>
+        chain.then(() =>
+          hook(app, global).catch((e: Error) => {
+            throw new QiankunError(
+              `lifecycle hook "${hook.name || 'anonymous'}" for app "${app.name}" threw: ${e.message}`,
+            );
+          }),
+        ),
+      Promise.resolve(),
+    );
   }
 
   return Promise.resolve();
