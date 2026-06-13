@@ -103,7 +103,7 @@
   "dependencies": {
     "@babel/runtime": "^7.10.5",
     "import-html-entry": "^1.14.5",
-    "lodash": "^4.17.11",
+    "lodash": "^4.17.21",
     "single-spa": "^5.9.2"
   },
   "devDependencies": {
