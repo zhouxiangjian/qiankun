@@ -9,7 +9,7 @@ import { getCurrentRunningApp } from '../../common';
 import type { ContainerConfig } from './common';
 import {
   calcAppCount,
-  getAppWrapperHeadElement,
+  getMountDOM,
   isAllAppsUnmounted,
   isHijackingTag,
   patchHTMLDynamicAppendPrototypeFunctions,
@@ -219,8 +219,7 @@ export function patchStrictSandbox(
       rebuildCSSRules(dynamicStyleSheetElements, (stylesheetElement) => {
         const appWrapper = appWrapperGetter();
         if (!appWrapper.contains(stylesheetElement)) {
-          const mountDom =
-            stylesheetElement[styleElementTargetSymbol] === 'head' ? getAppWrapperHeadElement(appWrapper) : appWrapper;
+          const mountDom = getMountDOM(stylesheetElement[styleElementTargetSymbol] || 'body', appWrapper);
           rawHeadAppendChild.call(mountDom, stylesheetElement);
           return true;
         }

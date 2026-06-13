@@ -8,6 +8,7 @@ import { importEntry } from 'import-html-entry';
 import { isFunction } from 'lodash';
 import { getAppStatus, getMountedApps, NOT_LOADED } from 'single-spa';
 import type { AppMetadata, PrefetchStrategy } from './interfaces';
+import { addOneTimeEventListener } from './utils';
 
 declare global {
   interface NetworkInformation {
@@ -67,7 +68,7 @@ function prefetch(entry: Entry, opts?: ImportEntryOpts): void {
 }
 
 function prefetchAfterFirstMounted(apps: AppMetadata[], opts?: ImportEntryOpts): void {
-  window.addEventListener('single-spa:first-mount', function listener() {
+  addOneTimeEventListener('single-spa:first-mount', () => {
     const notLoadedApps = apps.filter((app) => getAppStatus(app.name) === NOT_LOADED);
 
     if (process.env.NODE_ENV === 'development') {
@@ -76,8 +77,6 @@ function prefetchAfterFirstMounted(apps: AppMetadata[], opts?: ImportEntryOpts):
     }
 
     notLoadedApps.forEach(({ entry }) => prefetch(entry, opts));
-
-    window.removeEventListener('single-spa:first-mount', listener);
   });
 }
 

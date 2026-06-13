@@ -3,8 +3,8 @@
  * @since 2019-05-15
  */
 
-import { isFunction, once, snakeCase, memoize } from 'lodash';
-import type { FrameworkConfiguration } from './interfaces';
+import { concat, isFunction, mergeWith, once, snakeCase, memoize } from 'lodash';
+import type { FrameworkConfiguration, FrameworkLifeCycles, ObjectType } from './interfaces';
 import { version } from './version';
 
 export function toArray<T>(array: T | T[]): T[] {
@@ -313,4 +313,17 @@ export function getContainerXPath(container?: string | HTMLElement): string | vo
   }
 
   return undefined;
+}
+
+export function addOneTimeEventListener(eventName: string, handler: (...args: any[]) => void): void {
+  window.addEventListener(eventName, function listener() {
+    handler();
+    window.removeEventListener(eventName, listener);
+  });
+}
+
+export function mergeLifecycles<T extends ObjectType>(
+  ...sources: Array<FrameworkLifeCycles<T>>
+): FrameworkLifeCycles<T> {
+  return mergeWith({}, ...sources, (v1: any, v2: any) => concat(v1 ?? [], v2 ?? []));
 }
