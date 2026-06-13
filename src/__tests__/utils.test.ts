@@ -226,3 +226,12 @@ it('should isPropertyFrozen work well', () => {
 
   expect(isPropertyFrozen(undefined, 'name')).toBeFalsy();
 });
+
+it('should escape HTML special characters in app name to prevent XSS', () => {
+  const maliciousName = '"><script>alert(1)</script>';
+  const factory = getDefaultTplWrapper(maliciousName, true);
+  const ret = factory('<div>test</div>');
+
+  expect(ret).not.toContain('"><script>');
+  expect(ret).toContain('data-name="&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;"');
+});

@@ -7,9 +7,9 @@ module.exports = {
   devServer: {
     port: '7102',
     clientLogLevel: 'warning',
-    disableHostCheck: true,
     compress: true,
     headers: {
+      // Required for micro-frontend cross-origin loading in local development only
       'Access-Control-Allow-Origin': '*',
     },
     overlay: { warnings: false, errors: true },

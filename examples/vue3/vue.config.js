@@ -13,13 +13,13 @@ module.exports = {
   filenameHashing: true,
   devServer: {
     hot: true,
-    disableHostCheck: true,
     port,
     overlay: {
       warnings: false,
       errors: true,
     },
     headers: {
+      // Required for micro-frontend cross-origin loading in local development only
       'Access-Control-Allow-Origin': '*',
     },
   },

@@ -23,13 +23,13 @@ module.exports = {
   devServer: {
     // host: '0.0.0.0',
     hot: true,
-    disableHostCheck: true,
     port,
     overlay: {
       warnings: false,
       errors: true,
     },
     headers: {
+      // Required for micro-frontend cross-origin loading in local development only
       'Access-Control-Allow-Origin': '*',
     },
   },

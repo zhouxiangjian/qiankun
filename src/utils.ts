@@ -142,6 +142,13 @@ export const isConstDestructAssignmentSupported = memoize(() => {
 
 export const qiankunHeadTagName = 'qiankun-head';
 
+/**
+ * Escape HTML special characters to prevent XSS when interpolating into HTML attributes.
+ */
+function escapeAttr(str: string): string {
+  return str.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
 export function getDefaultTplWrapper(name: string, sandboxOpts: FrameworkConfiguration['sandbox']) {
   return (tpl: string) => {
     let tplWithSimulatedHead: string;
@@ -156,11 +163,9 @@ export function getDefaultTplWrapper(name: string, sandboxOpts: FrameworkConfigu
       tplWithSimulatedHead = `<${qiankunHeadTagName}></${qiankunHeadTagName}>${tpl}`;
     }
 
-    return `<div id="${getWrapperId(
+    return `<div id="${getWrapperId(name)}" data-name="${escapeAttr(
       name,
-    )}" data-name="${name}" data-version="${version}" data-sandbox-cfg=${JSON.stringify(
-      sandboxOpts,
-    )}>${tplWithSimulatedHead}</div>`;
+    )}" data-version="${version}" data-sandbox-cfg=${JSON.stringify(sandboxOpts)}>${tplWithSimulatedHead}</div>`;
   };
 }
 
