@@ -1,6 +1,7 @@
 import { noop } from 'lodash';
 import type { ParcelConfigObject } from 'single-spa';
 import { mountRootParcel, registerApplication, start as startSingleSpa } from 'single-spa';
+import { QiankunError } from './error';
 import type {
   FrameworkConfiguration,
   FrameworkLifeCycles,
@@ -74,9 +75,17 @@ export function registerMicroApps<T extends ObjectType>(
         loader(true);
         await frameworkStartedDefer.promise;
 
-        const { mount, ...otherMicroAppConfigs } = (
-          await loadApp({ name, props, ...appConfig }, frameworkConfiguration, lifeCycles)
-        )();
+        let appConfigGetter: ReturnType<Awaited<ReturnType<typeof loadApp>>>;
+        try {
+          appConfigGetter = (await loadApp({ name, props, ...appConfig }, frameworkConfiguration, lifeCycles))();
+        } catch (e) {
+          loader(false);
+          throw e instanceof QiankunError
+            ? e
+            : new QiankunError(`app "${name}" failed to load: ${(e as Error).message}`);
+        }
+
+        const { mount, ...otherMicroAppConfigs } = appConfigGetter;
 
         return {
           mount: [async () => loader(true), ...toArray(mount), async () => loader(false)],
@@ -164,7 +173,12 @@ export function loadMicroApp<T extends ObjectType>(
       }
     }
 
-    const parcelConfigObjectGetterPromise = loadApp(app, userConfiguration, lifeCycles);
+    let parcelConfigObjectGetterPromise: Promise<ParcelConfigObjectGetter>;
+    try {
+      parcelConfigObjectGetterPromise = loadApp(app, userConfiguration, lifeCycles);
+    } catch (e) {
+      throw e instanceof QiankunError ? e : new QiankunError(`app "${name}" failed to load: ${(e as Error).message}`);
+    }
 
     if (container) {
       if ($$cacheLifecycleByAppName) {
