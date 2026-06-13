@@ -3,6 +3,7 @@
  * @since 2019-02-19
  */
 import { getMountedApps, navigateToUrl } from 'single-spa';
+import { addOneTimeEventListener } from './utils';
 
 const firstMountLogLabel = '[qiankun] first app mounted';
 if (process.env.NODE_ENV === 'development') {
@@ -10,14 +11,11 @@ if (process.env.NODE_ENV === 'development') {
 }
 
 export function setDefaultMountApp(defaultAppLink: string) {
-  // can not use addEventListener once option for ie support
-  window.addEventListener('single-spa:no-app-change', function listener() {
+  addOneTimeEventListener('single-spa:no-app-change', () => {
     const mountedApps = getMountedApps();
     if (!mountedApps.length) {
       navigateToUrl(defaultAppLink);
     }
-
-    window.removeEventListener('single-spa:no-app-change', listener);
   });
 }
 
@@ -29,14 +27,11 @@ export function runDefaultMountEffects(defaultAppLink: string) {
 }
 
 export function runAfterFirstMounted(effect: () => void) {
-  // can not use addEventListener once option for ie support
-  window.addEventListener('single-spa:first-mount', function listener() {
+  addOneTimeEventListener('single-spa:first-mount', () => {
     if (process.env.NODE_ENV === 'development') {
       console.timeEnd(firstMountLogLabel);
     }
 
     effect();
-
-    window.removeEventListener('single-spa:first-mount', listener);
   });
 }

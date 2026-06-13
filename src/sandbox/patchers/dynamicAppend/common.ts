@@ -36,6 +36,10 @@ export const getAppWrapperHeadElement = (appWrapper: Element | ShadowRoot): Elem
   return appWrapper.querySelector(qiankunHeadTagName)!;
 };
 
+export function getMountDOM(target: DynamicDomMutationTarget, appWrapper: Element | ShadowRoot): Element | ShadowRoot {
+  return target === 'head' ? getAppWrapperHeadElement(appWrapper) : appWrapper;
+}
+
 export function isExecutableScriptType(script: HTMLScriptElement) {
   return (
     !script.type ||
@@ -110,25 +114,16 @@ function patchCustomEvent(
   return e;
 }
 
-function manualInvokeElementOnLoad(element: HTMLLinkElement | HTMLScriptElement) {
-  // we need to invoke the onload event manually to notify the event listener that the script was completed
-  // here are the two typical ways of dynamic script loading
-  // 1. element.onload callback way, which webpack and loadjs used, see https://github.com/muicss/loadjs/blob/master/src/loadjs.js#L138
-  // 2. addEventListener way, which toast-loader used, see https://github.com/pyrsmk/toast/blob/master/src/Toast.ts#L64
-  const loadEvent = new CustomEvent('load');
-  const patchedEvent = patchCustomEvent(loadEvent, () => element);
-  if (isFunction(element.onload)) {
-    element.onload(patchedEvent);
-  } else {
-    element.dispatchEvent(patchedEvent);
-  }
-}
-
-function manualInvokeElementOnError(element: HTMLLinkElement | HTMLScriptElement) {
-  const errorEvent = new CustomEvent('error');
-  const patchedEvent = patchCustomEvent(errorEvent, () => element);
-  if (isFunction(element.onerror)) {
-    element.onerror(patchedEvent);
+// we need to invoke the onload/onerror event manually to notify the event listener that the script was completed
+// here are the two typical ways of dynamic script loading
+// 1. element.onload callback way, which webpack and loadjs used, see https://github.com/muicss/loadjs/blob/master/src/loadjs.js#L138
+// 2. addEventListener way, which toast-loader used, see https://github.com/pyrsmk/toast/blob/master/src/Toast.ts#L64
+function manualInvokeElementEvent(element: HTMLLinkElement | HTMLScriptElement, eventType: 'load' | 'error') {
+  const event = new CustomEvent(eventType);
+  const patchedEvent = patchCustomEvent(event, () => element);
+  const callback = eventType === 'load' ? element.onload : element.onerror;
+  if (isFunction(callback)) {
+    (callback as (ev: Event) => any).call(element, patchedEvent);
   } else {
     element.dispatchEvent(patchedEvent);
   }
@@ -149,9 +144,9 @@ function convertLinkAsStyle(
     .then((styleContext: string) => {
       styleElement.appendChild(document.createTextNode(styleContext));
       postProcess(styleElement);
-      manualInvokeElementOnLoad(element);
+      manualInvokeElementEvent(element, 'load');
     })
-    .catch(() => manualInvokeElementOnError(element));
+    .catch(() => manualInvokeElementEvent(element, 'error'));
 
   return styleElement;
 }
@@ -260,7 +255,7 @@ function getOverwrittenAppendChildOrInsertBefore(opts: {
             }
           }
 
-          const mountDOM = target === 'head' ? getAppWrapperHeadElement(appWrapper) : appWrapper;
+          const mountDOM = getMountDOM(target, appWrapper);
 
           dynamicStyleSheetElements.push(stylesheetElement);
           const referenceNode = mountDOM.contains(refChild) ? refChild : null;
@@ -275,7 +270,7 @@ function getOverwrittenAppendChildOrInsertBefore(opts: {
           }
 
           const appWrapper = appWrapperGetter();
-          const mountDOM = target === 'head' ? getAppWrapperHeadElement(appWrapper) : appWrapper;
+          const mountDOM = getMountDOM(target, appWrapper);
 
           const { fetch } = frameworkConfiguration;
           const referenceNode = mountDOM.contains(refChild) ? refChild : null;
@@ -304,7 +299,7 @@ function getOverwrittenAppendChildOrInsertBefore(opts: {
                 }
               },
               success: () => {
-                manualInvokeElementOnLoad(element);
+                manualInvokeElementEvent(element, 'load');
                 if (isRedfinedCurrentScript) {
                   // @ts-ignore
                   delete document.currentScript;
@@ -312,7 +307,7 @@ function getOverwrittenAppendChildOrInsertBefore(opts: {
                 element = null;
               },
               error: () => {
-                manualInvokeElementOnError(element);
+                manualInvokeElementEvent(element, 'error');
                 if (isRedfinedCurrentScript) {
                   // @ts-ignore
                   delete document.currentScript;
@@ -385,7 +380,7 @@ function getNewRemoveChild(
       }
 
       const appWrapper = appWrapperGetter();
-      const container = target === 'head' ? getAppWrapperHeadElement(appWrapper) : appWrapper;
+      const container = getMountDOM(target, appWrapper);
       // container might have been removed while app unmounting if the removeChild action was async
       if (container.contains(attachedElement)) {
         return rawRemoveChild.call(attachedElement.parentNode, attachedElement) as T;

@@ -4,7 +4,7 @@
  */
 
 import { importEntry } from 'import-html-entry';
-import { concat, forEach, mergeWith } from 'lodash';
+import { forEach } from 'lodash';
 import type { LifeCycles, ParcelConfigObject } from 'single-spa';
 import getAddOns from './addons';
 import { QiankunError } from './error';
@@ -26,6 +26,7 @@ import {
   getDefaultTplWrapper,
   getWrapperId,
   isEnableScopedCSS,
+  mergeLifecycles,
   performanceGetEntriesByName,
   performanceMark,
   performanceMeasure,
@@ -339,7 +340,7 @@ export async function loadApp<T extends ObjectType>(
     afterMount = [],
     beforeMount = [],
     beforeLoad = [],
-  } = mergeWith({}, getAddOns(global, assetPublicPath), lifeCycles, (v1, v2) => concat(v1 ?? [], v2 ?? []));
+  } = mergeLifecycles(getAddOns(global, assetPublicPath), lifeCycles as FrameworkLifeCycles<T>);
 
   await execHooksChain(toArray(beforeLoad), app, global);
 
