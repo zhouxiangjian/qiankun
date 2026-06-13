@@ -8,9 +8,9 @@ module.exports = {
     open: true,
     port: '7099',
     clientLogLevel: 'warning',
-    disableHostCheck: true,
     compress: true,
     headers: {
+      // Required for micro-frontend cross-origin loading in local development only
       'Access-Control-Allow-Origin': '*',
     },
     historyApiFallback: true,
